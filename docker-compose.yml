@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  Pdf-GPT-RAG:
+    build: .
+    container_name: Pdf-GPT-RAG
+    ports:
+      - "8501:8501"
+    environment:
+      - HUGGINGFACEHUB_API_TOKEN=${HUGGINGFACEHUB_API_TOKEN}
+      - PINECONE_API_KEY=${PINECONE_API_KEY}
+    env_file:
+      - .env
+    volumes:
+      # Mount for persistent data (optional)
+      - ./data:/app/data
+      # Mount for logs (optional)
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - pdf-chat-network
+
+  # Optional: Add Ollama service for local model fallback
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    restart: unless-stopped
+    networks:
+      - pdf-chat-network
+    profiles:
+      - ollama  # Only start with --profile ollama
+
+networks:
+  pdf-chat-network:
+    driver: bridge
+
+volumes:
+  ollama_data:
+    driver: local
